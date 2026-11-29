@@ -1,6 +1,6 @@
-# import data
+import json
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Body, status
 
 from typing import List, Optional
 from sqlalchemy import Float, ForeignKey, Integer, String, create_engine
@@ -122,28 +122,264 @@ app = FastAPI()
 def get_hello_world():
     return {"Hello": "world"}
 
+# REGION MOVIES
+
 @app.get("/movies")
 def get_movies():
     with Session(engine) as session:
         movies = session.query(Movie).all()
         return [movie.to_dict() for movie in movies]
 
+@app.get("/movies/{id}")
+def get_movie(id: int):
+    with Session(engine) as session:
+        movie = session.query(Movie).get(id)
+
+        if(movie is None):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        return movie
+
+@app.post("/movies", status_code = status.HTTP_201_CREATED)
+def post_movie(body = Body()):
+    with Session(engine) as session:
+        movie = Movie(None, body['title'], body['genres'])
+
+        session.add(movie)
+        session.commit()
+
+        return movie.to_dict()
+
+@app.put("/movies/{id}")
+def put_movie(id: int, body = Body()):
+    with Session(engine) as session:
+        movie = session.query(Movie).get(id)
+
+        if movie is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        movie.title = body['title']
+        movie.genres = body['genres']
+        session.commit()
+        session.refresh(movie)
+        return movie.to_dict()
+
+@app.delete("/movies/{id}")
+def delete_movie(id: int):
+    with Session(engine) as session:
+        movie = session.query(Movie).get(id)
+
+        if movie is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        session.delete(movie)
+        session.commit()
+        return movie.to_dict()
+
+# END REGION MOVIES
+
+# REGION LINKS
+
 @app.get("/links")
 def get_links():
     with Session(engine) as session:
         links = session.query(Link).all()
         return [link.to_dict() for link in links]
-    
+
+@app.get("/links/{id}")
+def get_links(id: int):
+    with Session(engine) as session:
+        link = session.query(Link).get(id)
+
+        if link is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        return link
+
+@app.post("/links", status_code = status.HTTP_201_CREATED)
+def post_links(body = Body()):
+    with Session(engine) as session:
+        link = Link(body['movie_id'], body['imdb_id'], body['tmdb_id'])
+        session.add(link)
+        session.commit()
+        session.refresh(link)
+        return link.to_dict()
+
+@app.put("/links/{id}")
+def put_links(id: int, body = Body()):
+    with Session(engine) as session:
+        link = session.query(Link).get(id)
+
+        if link is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        link.movie_id = body['movie_id']
+        link.imdb_id = body['imdb_id']
+        link.tmdb_id = body['tmdb_id']
+        session.commit()
+        session.refresh(link)
+        return link.to_dict()
+
+@app.delete("/links/{id}")
+def delete_links(id: int):
+    with Session(engine) as session:
+        link = session.query(Link).get(id)
+
+        if link is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        session.delete(link)
+        session.commit()
+        return link.to_dict()
+
+# END REGION LINKS
+
+# REGION RATIGS
 
 @app.get("/ratings")
 def get_ratings():
     with Session(engine) as session:
         ratings = session.query(Rating).all()
         return [rating.to_dict() for rating in ratings]
-    
+
+@app.get("/ratings/{id}")
+def get_ratings(id: int):
+    with Session(engine) as session:
+        rating = session.query(Rating).get(id)
+
+        if rating is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        return rating
+
+@app.post("/ratings", status_code = status.HTTP_201_CREATED)
+def post_ratings(body = Body()):
+    with Session(engine) as session:
+        rating = Rating(body['user_id'], body['movie_id'], body['rating'], body['timestamp'])
+        session.add(rating)
+        session.commit()
+        session.refresh(rating)
+        return rating.to_dict()
+
+@app.put("/ratings/{id}")
+def put_ratings(id: int, body = Body()):
+    with Session(engine) as session:
+        rating = session.query(Rating).get(id)
+
+        if rating is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        rating.user_id = body['user_id']
+        rating.movie_id = body['movie_id']
+        rating.rating = body['rating']
+        rating.timestamp = body['timestamp']
+        session.commit()
+        session.refresh(rating)
+        return rating.to_dict()
+
+@app.delete("/ratings/{id}")
+def delete_ratings(id: int):
+    with Session(engine) as session:
+        rating = session.query(Rating).get(id)
+
+        if rating is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        session.delete(rating)
+        session.commit()
+        return rating.to_dict()
+
+# END REGION RATINGS
+
+# REGION TAGS
 
 @app.get("/tags")
 def get_tags():
     with Session(engine) as session:
         tags = session.query(Tag).all()
         return [tag.to_dict() for tag in tags]
+
+@app.get("/tags/{id}")
+def get_tags(id: int):
+    with Session(engine) as session:
+        tag = session.query(Tag).get(id)
+
+        if tag is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        return tag
+
+@app.post("/tags", status_code = status.HTTP_201_CREATED)
+def post_tags(body = Body()):
+    with Session(engine) as session:
+        tag = Tag(body['user_id'], body['movie_id'], body['tag'], body['timestamp'])
+        session.add(tag)
+        session.commit()
+        session.refresh(tag)
+        return tag.to_dict()
+
+@app.put("/tags/{id}")
+def put_tags(id: int, body = Body()):
+    with Session(engine) as session:
+        tag = session.query(Tag).get(id)
+
+        if tag is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        tag.user_id = body['user_id']
+        tag.movie_id = body['movie_id']
+        tag.tag = body['tag']
+        tag.timestamp = body['timestamp']
+        session.commit()
+        session.refresh(tag)
+        return tag.to_dict()
+
+@app.delete("/tags/{id}")
+def delete_tags(id: int):
+    with Session(engine) as session:
+        tag = session.query(Tag).get(id)
+
+        if tag is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Item not found"
+            )
+
+        session.delete(tag)
+        session.commit()
+        return tag.to_dict()
+
+#END REGION TAGS
